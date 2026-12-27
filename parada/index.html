@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Próxima salida: miércoles 30, 20:00</title>
+<meta name="description" content="Algo está a punto de llegar a esta parada.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1c3564">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Próxima salida: miércoles 30, 20:00">
+<meta property="og:description" content="Algo está a punto de llegar a esta parada.">
+<meta property="og:url" content="https://canaryshore.github.io/parada/">
+<meta property="og:image" content="https://canaryshore.github.io/parada/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="preload" as="font" type="font/woff2" href="titular.woff2" crossorigin>
+<style>
+@font-face{font-family:Titular;src:url(titular.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Texto;src:url(texto.woff2) format('woff2');font-weight:600;font-display:swap}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#12213f;color:#f6eedd;overflow:hidden}
+.marco{position:fixed;inset:0;margin:auto;overflow:hidden;max-width:calc(100vh*.62);background:#1c3564}
+/* La lámina mantiene la proporción de la foto: así los números caen siempre dentro del tablón */
+.lamina{--w:max(100cqw,56.27cqh);position:absolute;width:var(--w);aspect-ratio:570/1013;top:50%;left:calc((100cqw - var(--w))*.3);transform:translateY(-50%);container-type:inline-size}
+.marco{container-type:size}
+.lamina img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.panel{position:absolute;left:23.5%;top:43.2%;width:33.5%;height:41%;display:flex;flex-direction:column;justify-content:space-between;font-family:Titular,sans-serif;font-weight:700}
+.panel h1{font:600 4cqw/1.15 Texto,sans-serif;color:#f6eedd}
+.fila{display:flex;align-items:baseline;gap:2cqw;border-top:.4cqw solid #f6eedd40;padding-top:.6cqw}
+.fila b{font-size:14.5cqw;line-height:.98;font-variant-numeric:tabular-nums;min-width:14cqw;text-align:right}
+.fila span{font-size:5cqw;color:#ffc94d}
+.pie{position:absolute;inset:auto 0 0;padding:12px 24px calc(26px + env(safe-area-inset-bottom));background:linear-gradient(#0c162b00,#0c162be8 45%);text-align:center}
+.pie p{font:700 32px/1.08 Titular,sans-serif;text-wrap:balance}
+.pie small{display:block;margin-top:8px;font:600 16px/1.35 Texto,sans-serif;color:#d9d3c5}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:12% 50%;opacity:0;transition:opacity .7s}
+.llego video{opacity:1}
+.llego .panel{opacity:0;transition:opacity .4s}
+@media (max-height:600px){.pie{padding:10px 20px 14px}.pie p{font-size:24px}.pie small{margin-top:3px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="marco" id="marco">
+  <div class="lamina">
+    <img src="parada.jpg" alt="Una parada de guagua de noche, junto al mar, con el cartel de la línea 27">
+    <div class="panel" role="timer" aria-label="Tiempo que falta">
+      <h1>Próxima salida</h1>
+      <div class="fila"><b id="d">–</b><span id="dt">días</span></div>
+      <div class="fila"><b id="h">–</b><span id="ht">horas</span></div>
+      <div class="fila"><b id="m">–</b><span>min</span></div>
+      <div class="fila"><b id="s">–</b><span>seg</span></div>
+    </div>
+  </div>
+  <video id="v" src="llega-3.mp4" poster="llegada.jpg" muted playsinline preload="auto" aria-hidden="true"></video>
+  <div class="pie" aria-live="polite">
+    <p id="t">Miércoles 30, a las 20:00</p>
+    <small id="n">Espera en la parada. Esta no la puedes perder.</small>
+  </div>
+</main>
+<script>
+// 20:00 en Canarias, que en invierno es la misma hora que UTC
+let fin = Date.parse('2026-12-30T20:00:00Z')
+const prueba = location.hash.match(/^#prueba=(\d+)$/)
+if (prueba) fin = Date.now() + prueba[1] * 1000
+const $ = id => document.getElementById(id), dos = n => String(n).padStart(2, '0')
+let reloj, llego = false
+function llegar() {
+  llego = true; clearInterval(reloj)
+  $('marco').classList.add('llego')
+  $('t').textContent = 'Ya está aquí'
+  $('n').textContent = 'Mira el grupo.'
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) entra()
+}
+// Sale siempre desde el principio, entres a las 20:00 o al día siguiente. Un toque la repite.
+// Si el móvil no la deja arrancar sola (ahorro de batería), se ve la guagua parada y se pide el toque
+function entra() {
+  $('v').currentTime = 0
+  $('v').play().then(() => { $('n').textContent = 'Mira el grupo.' }).catch(() => { $('v').load(); $('n').textContent = 'Toca para verla llegar. Y mira el grupo.' })
+}
+$('marco').addEventListener('click', () => { if (llego) entra() })
+function pintar() {
+  const q = Math.ceil((fin - Date.now()) / 1000)
+  if (q <= 0) return llego || document.hidden || llegar() // en segundo plano espera a que vuelvas
+  const d = Math.floor(q / 86400), h = Math.floor(q / 3600) % 24
+  $('d').textContent = d; $('dt').textContent = d === 1 ? 'día' : 'días'
+  $('h').textContent = dos(h); $('ht').textContent = h === 1 ? 'hora' : 'horas'
+  $('m').textContent = dos(Math.floor(q / 60) % 60); $('s').textContent = dos(q % 60)
+}
+reloj = setInterval(pintar, 250); pintar()
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pintar() })
+</script>
+</body>
+</html>
